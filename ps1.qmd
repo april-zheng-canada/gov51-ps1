@@ -1,27 +1,119 @@
 ---
 title: "PS1"
-author: "April Zheng"
+author: "April Zheng" 
+https://github.com/april-zheng-canada/gov51-ps1
 format: html
 editor: visual
 ---
 
-## Quarto
+## Part 2: Get to know your data 
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+1\) Below, I loaded in the data file collected from the IPUMS database and all relevant libraries.
 
 ```{r}
-1 + 1
-```
+data <- read.csv("data/raw/acs2024.csv")
 
-You can add options to executable code like this
+library(dplyr)
+library(readr)
+library(ggplot2)
+library(scales)
+library(estimatr)
+library(stargazer)
+library(knitr)
+
+```
 
 ```{r}
-#| echo: false
-2 * 2
+head(data)
+
+dim(data)
+
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+2\) Below is a summary of the variables along with how it is coded by IPUMS:
+
+| Variable Name | Variable Description |
+|----|----|
+| STATEFIP | State FIPS code from 01 to 56 |
+| AGE | Age |
+| SEX | 1 = Male, 2 = Female |
+| EDUC | Highest Education attainment (0 to 11) |
+| PERWT | The number of people a given person in the IPUMS sample represents, reported with two implied decimals |
+| EMPSTAT | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force) |
+| TRANTIME | Travel time to work in minutes (000 = N/A) |
+| INCTOT | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) |
+
+3\) Creating new variables:
+
+```{r}
+#Creating the variable 'female' so that 1 = female, 0 = otherwise: 
+
+library(dplyr)
+
+data_new_var <- data |>
+  mutate(
+    female = case_when(
+      SEX == 2 ~ 1, 
+      SEX == 1 ~ 0
+    ), 
+    Education_dummies = case_when(
+      EDUC %in% c(0, 1, 2) ~ "less_than_hs", 
+      EDUC %in% c(3, 4, 5, 6) ~ "hs_only", 
+      EDUC %in% c(7, 8) ~ "some_college", 
+      EDUC %in% c(9, 10) ~ "college_only", 
+      EDUC == 11 ~ "advanced_degree", 
+      TRUE ~ "Other"
+    ), 
+    Employment_dummies = case_when(
+      EMPSTAT == 1 ~ "employed", 
+      EMPSTAT == 2 ~ "unemployed", 
+      EMPSTAT == 3 ~ "not_in_labor_force", 
+      TRUE ~ "Other"
+    )
+  )
+
+
+```
+
+4\) For certain variables, "N/A" is coded as "0"; this is the case for variable EMPSTAT. While real zeroes refer to actual zero values in the data set which are meaningful measurements, zeroes that actually are coded for N/A are not meaningful to include and would distort statistical calculations. For instance, if N/A is coded as 0 for EMPSTAT and treated as no employment, including them would lead to us to conclude that more people are unemployed than actual, and bring the mean employment level downwards.
+
+5\) Below is a summary statistics table:
+
+```{r}
+summary(data_new_var)
+
+```
+
+```{r}
+
+#what 
+
+summary_table <- data_new_var |> 
+  summarise(
+    Variable = c("Age", "Female", "Less than High School", "High School Only", "Some College", "College Only", )
+  )
+
+```
+
+6\) come back
+
+## Part 3: Who should be in your analysis? 
+
+1\) We can calculate how many and what percentage of people have TRANTIME = 0, and who these people are.
+
+```{r}
+data_new_var |>
+  mutate(no_commute = (TRANTIME == 0)) |>
+  summarise(
+    zero_commute = sum(TRANTIME == 0, na.rm = TRUE),
+    count = n(),
+    percent_zero = round(zero_commute / count * 100, 2)
+  )
+
+```
+
+60.27% of respondents reported having a transport time of 0. This could be attributed to individuals like children who - but do they even report to census?
+
+Also 0 = N/A value so um......
+
+2\) Create a subset called commuters.
