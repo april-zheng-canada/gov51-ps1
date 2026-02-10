@@ -6,7 +6,7 @@ format: html
 editor: visual
 ---
 
-## Part 2: Get to know your data 
+## Part 2: Get to know your data
 
 1\) Below, I loaded in the data file collected from the IPUMS database and all relevant libraries.
 
@@ -33,20 +33,19 @@ dim(data)
 2\) Below is a summary of the variables along with how it is coded by IPUMS:
 
 | Variable Name | Variable Description |
-|----|----|
+|------------------------------------|------------------------------------|
 | STATEFIP | State FIPS code from 01 to 56 |
 | AGE | Age |
 | SEX | 1 = Male, 2 = Female |
 | EDUC | Highest Education attainment (0 to 11) |
 | PERWT | The number of people a given person in the IPUMS sample represents, reported with two implied decimals |
 | EMPSTAT | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force) |
-| TRANTIME | Travel time to work in minutes (000 = N/A) |
-| INCTOT | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) |
+| TRANTIME | Total travel time from home to work in minutes (000 = N/A) for the last week. |
+| INCTOT | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) from all sources for the previous year, not adjusted for inflation. |
 
 3\) Creating new variables:
 
 ```{r}
-#Creating the variable 'female' so that 1 = female, 0 = otherwise: 
 
 library(dplyr)
 
@@ -57,10 +56,10 @@ data_new_var <- data |>
       SEX == 1 ~ 0
     ), 
     Education_dummies = case_when(
-      EDUC %in% c(0, 1, 2) ~ "less_than_hs", 
-      EDUC %in% c(3, 4, 5, 6) ~ "hs_only", 
-      EDUC %in% c(7, 8) ~ "some_college", 
-      EDUC %in% c(9, 10) ~ "college_only", 
+      EDUC %in% c(0, 1, 2, 3, 4, 5) ~ "less_than_hs", 
+      EDUC == 6 ~ "hs_only", 
+      EDUC %in% c(7, 8, 9) ~ "some_college", 
+      EDUC == 10 ~ "college_only",
       EDUC == 11 ~ "advanced_degree", 
       TRUE ~ "Other"
     ), 
@@ -80,40 +79,288 @@ data_new_var <- data |>
 5\) Below is a summary statistics table:
 
 ```{r}
-summary(data_new_var)
 
-```
+library(tidyverse)
+library(knitr)
 
-```{r}
+data_for_stats <- data_new_var |>
+  mutate(
+    female = if_else(SEX == 2,1,0), 
+    less_than_hs = if_else(EDUC %in% c(0,1,2,3,4,5),1,0),
+    hs_only = if_else(EDUC == 6, 1, 0),
+    some_college = if_else(EDUC %in% c(7,8,9), 1, 0),
+    college_only = if_else(EDUC == 10, 1, 0),
+    advanced_degree = if_else(EDUC == 11, 1, 0),
 
-#what 
-
-summary_table <- data_new_var |> 
-  summarise(
-    Variable = c("Age", "Female", "Less than High School", "High School Only", "Some College", "College Only", )
+    employed = if_else(EMPSTAT == 1, 1, 0),
+    unemployed = if_else(EMPSTAT == 2, 1, 0),
+    not_in_labor_force = if_else(EMPSTAT == 3, 1, 0)
   )
 
+# Calculate all statistics
+data_na_rm <- data_for_stats |>
+  filter(
+    INCTOT != 9999999, 
+    INCTOT != 9999998
+  )
+
+stat_table <- data.frame(
+  Variable = c("Female", "Less than HS", "HS Only", "Some College", 
+               "College Only", "Advanced Degree", "Employed", 
+               "Unemployed", "Not in Labor Force","Total Income ($)", "Commute Time (mins)"),
+  N = c(length(data_na_rm$female), 
+        length(data_na_rm$less_than_hs),
+        length(data_na_rm$hs_only),
+        length(data_na_rm$some_college),
+        length(data_na_rm$college_only),
+        length(data_na_rm$advanced_degree),
+        length(data_na_rm$employed), 
+        length(data_na_rm$unemployed),
+        length(data_na_rm$not_in_labor_force),
+        length(data_na_rm$INCTOT),
+        length(data_na_rm$TRANTIME)),
+  Mean = c(mean(data_na_rm$female), 
+        mean(data_na_rm$less_than_hs),
+        mean(data_na_rm$hs_only),
+        mean(data_na_rm$some_college),
+        mean(data_na_rm$college_only),
+        mean(data_na_rm$advanced_degree),
+        mean(data_na_rm$employed), 
+        mean(data_na_rm$unemployed),
+        mean(data_na_rm$not_in_labor_force),
+        mean(data_na_rm$INCTOT),
+        mean(data_na_rm$TRANTIME)),
+  SD = c(sd(data_na_rm$female), 
+        sd(data_na_rm$less_than_hs),
+        sd(data_na_rm$hs_only),
+        sd(data_na_rm$some_college),
+        sd(data_na_rm$college_only),
+        sd(data_na_rm$advanced_degree),
+        sd(data_na_rm$employed), 
+        sd(data_na_rm$unemployed),
+        sd(data_na_rm$not_in_labor_force),
+        sd(data_na_rm$INCTOT),
+        sd(data_na_rm$TRANTIME)),
+  Min = c(min(data_na_rm$female), 
+        min(data_na_rm$less_than_hs),
+        min(data_na_rm$hs_only),
+        min(data_na_rm$some_college),
+        min(data_na_rm$college_only),
+        min(data_na_rm$advanced_degree),
+        min(data_na_rm$employed), 
+        min(data_na_rm$unemployed),
+        min(data_na_rm$not_in_labor_force), 
+        min(data_na_rm$INCTOT),
+        min(data_na_rm$TRANTIME)),
+  Max = c(max(data_na_rm$female), 
+        max(data_na_rm$less_than_hs),
+        max(data_na_rm$hs_only),
+        max(data_na_rm$some_college),
+        max(data_na_rm$college_only),
+        max(data_na_rm$advanced_degree),
+        max(data_na_rm$employed), 
+        max(data_na_rm$unemployed),
+        max(data_na_rm$not_in_labor_force),
+        max(data_na_rm$INCTOT),
+        max(data_na_rm$TRANTIME))
+)
+
+knitr::kable(stat_table, digits = 2)
 ```
 
-6\) come back
+6\) The maximum commute time reported for a week is 195 minutes, which averages to about 39 minutes per day for a 5-business day week. This seems reasonable for a daily commute.
 
-## Part 3: Who should be in your analysis? 
+## Part 3: Who should be in your analysis?
 
 1\) We can calculate how many and what percentage of people have TRANTIME = 0, and who these people are.
 
 ```{r}
-data_new_var |>
-  mutate(no_commute = (TRANTIME == 0)) |>
+#Calculate the count and percentage of people with TRANTIME = 0: 
+zero_commute_count <- data_na_rm |>
+  filter(TRANTIME == 0) |>
+  nrow()
+
+total_count <- nrow(data_na_rm)
+
+zero_commute_percentage <- (zero_commute_count / total_count) * 100 
+
+zero_commute_percentage 
+zero_commute_count
+
+#Disaggregate the statistic to determine which groups have TRANTIME = 0: 
+zero_commute_people <- data_na_rm |>
+  filter(TRANTIME == 0)
+
+zero_commute_summary <- zero_commute_people |>
   summarise(
-    zero_commute = sum(TRANTIME == 0, na.rm = TRUE),
-    count = n(),
-    percent_zero = round(zero_commute / count * 100, 2)
+    #we can use the mean function below for this calculation since these variables are binary with reported values of 0 or 1. 
+    prop_employed = mean(employed), 
+    prop_unemployed = mean(unemployed), 
+    prop_not_in_labor_force = mean(not_in_labor_force),
+    less_than_hs_rate = mean(less_than_hs),
+    hs_only_rate = mean(hs_only),
+    some_college_rate = mean(some_college),
+    college_only_rate = mean(college_only),
+    advanced_degree_rate = mean(advanced_degree),
   )
+
+zero_commute_summary
+
 
 ```
 
-60.27% of respondents reported having a transport time of 0. This could be attributed to individuals like children who - but do they even report to census?
+From above, 1552847 respondents, or 53.3% of total respondents have reported a commute time to work of 0 minutes. We can investigate further whether what percentage of each subgroup (ie. employed, unemployed, etc.) have a zero commute time. From the table above, the more significant findings include 76.8% of those not in the labor force reporting zero commute time, followed by those with only a high school education (36.4%), those with some college education (19.2%), those with college education only (17.6%), and those who are employed (16.0%).
 
-Also 0 = N/A value so um......
+2\) Next, I'll create a subset called commuters of respondents who actually commute to work. This subset will exclude unemployed people and people not in labor force because these groups do not have a job to commute to. This subset will, however, include all employed people regardless of their education because these respondents will need to commute to work regularly in the week.
 
-2\) Create a subset called commuters.
+```{r}
+commuters <- data_na_rm |>
+  filter(
+    employed == 1, 
+    TRANTIME != 0 
+  )
+```
+
+It's important to note, however, that this inclusion and exclusion of certain groups assumes homogeneity among working conditions. For instance, some of the respondents who are employed may still report zero commute time because they are working from home throughout the week. So, this subset will not be a perfect representation of all respondents who actually commute to work.
+
+3\) Counting the remaining observations:
+
+```{r}
+original_count <- nrow(data_na_rm)
+commuters_count <- nrow(commuters)
+min_commuters_TRANTIME <- min(commuters$TRANTIME)
+
+original_count
+commuters_count
+min_commuters_TRANTIME
+
+
+```
+
+There are 1359943 observations that remain compared to the original 2912790. The new minimum commute time is 1 minute which makes sense in situations where the workplace is extremely close to peoples' homes - for instance, across the street, or a short walk away.
+
+4\) Creating a new summary statistics table:
+
+```{r}
+library(tidyverse)
+library(knitr)
+
+data_stats_commuters <- commuters |>
+  mutate(
+    female = if_else(SEX == 2,1,0), 
+    less_than_hs = if_else(EDUC %in% c(0,1,2,3,4,5),1,0),
+    hs_only = if_else(EDUC == 6, 1, 0),
+    some_college = if_else(EDUC %in% c(7,8,9), 1, 0),
+    college_only = if_else(EDUC == 10, 1, 0),
+    advanced_degree = if_else(EDUC == 11, 1, 0),
+
+    employed = if_else(EMPSTAT == 1, 1, 0),
+    unemployed = if_else(EMPSTAT == 2, 1, 0),
+    not_in_labor_force = if_else(EMPSTAT == 3, 1, 0)
+  )
+
+stat_table <- data.frame(
+  Variable = c("Female", "Less than HS", "HS Only", "Some College", 
+               "College Only", "Advanced Degree", "Employed", 
+               "Unemployed", "Not in Labor Force","Total Income ($)", "Commute Time (mins)"),
+  N = c(length(data_stats_commuters$female), 
+        length(data_stats_commuters$less_than_hs),
+        length(data_stats_commuters$hs_only),
+        length(data_stats_commuters$some_college),
+        length(data_stats_commuters$college_only),
+        length(data_stats_commuters$advanced_degree),
+        length(data_stats_commuters$employed), 
+        length(data_stats_commuters$unemployed),
+        length(data_stats_commuters$not_in_labor_force),
+        length(data_stats_commuters$INCTOT),
+        length(data_stats_commuters$TRANTIME)),
+  Mean = c(mean(data_stats_commuters$female), 
+        mean(data_stats_commuters$less_than_hs),
+        mean(data_stats_commuters$hs_only),
+        mean(data_stats_commuters$some_college),
+        mean(data_stats_commuters$college_only),
+        mean(data_stats_commuters$advanced_degree),
+        mean(data_stats_commuters$employed), 
+        mean(data_stats_commuters$unemployed),
+        mean(data_stats_commuters$not_in_labor_force),
+        mean(data_stats_commuters$INCTOT),
+        mean(data_stats_commuters$TRANTIME)),
+  SD = c(sd(data_stats_commuters$female), 
+        sd(data_stats_commuters$less_than_hs),
+        sd(data_stats_commuters$hs_only),
+        sd(data_stats_commuters$some_college),
+        sd(data_stats_commuters$college_only),
+        sd(data_stats_commuters$advanced_degree),
+        sd(data_stats_commuters$employed), 
+        sd(data_stats_commuters$unemployed),
+        sd(data_stats_commuters$not_in_labor_force),
+        sd(data_stats_commuters$INCTOT),
+        sd(data_stats_commuters$TRANTIME)),
+  Min = c(min(data_stats_commuters$female), 
+        min(data_stats_commuters$less_than_hs),
+        min(data_stats_commuters$hs_only),
+        min(data_stats_commuters$some_college),
+        min(data_stats_commuters$college_only),
+        min(data_stats_commuters$advanced_degree),
+        min(data_stats_commuters$employed), 
+        min(data_stats_commuters$unemployed),
+        min(data_stats_commuters$not_in_labor_force), 
+        min(data_stats_commuters$INCTOT),
+        min(data_stats_commuters$TRANTIME)),
+  Max = c(max(data_stats_commuters$female), 
+        max(data_stats_commuters$less_than_hs),
+        max(data_stats_commuters$hs_only),
+        max(data_stats_commuters$some_college),
+        max(data_stats_commuters$college_only),
+        max(data_stats_commuters$advanced_degree),
+        max(data_stats_commuters$employed), 
+        max(data_stats_commuters$unemployed),
+        max(data_stats_commuters$not_in_labor_force),
+        max(data_stats_commuters$INCTOT),
+        max(data_stats_commuters$TRANTIME))
+)
+
+knitr::kable(stat_table, digits = 2)
+```
+
+## Part 4: Visualize and Interpret
+
+1.  Creating a histogram of commute times:
+
+```{r}
+library(ggplot2)
+
+ggplot(commuters, aes(x = TRANTIME)) + 
+  geom_histogram(binwidth = 10, 
+                 fill = "steelblue",
+                 color = "white") + 
+  geom_vline(xintercept = mean(commuters$TRANTIME), color = "orange", linetype = "solid") +
+  labs(x = "Commute Time (mins) in a Week",
+       y = "Number of Respondents",
+       title = "Distribution of Commute Times")
+  
+  mean(commuters$TRANTIME)
+  sd(commuters$TRANTIME)
+```
+
+2\) The distribution of commute times (mins) in a week is skewed right, centered around 27.2 minutes (indicated by the orange vertical line at the mean). Most respondents' commute times fall between 3.9 minutes and 50.5 minutes. There is an obvious outliers with a respondent reporting commute times of around 150 minutes.
+
+3\)
+
+```{r}
+mean(commuters$TRANTIME)
+median(commuters$TRANTIME)
+```
+
+The mean is 27.2 minutes which is greater than the median of 20 minutes, suggesting that the distribution is right-skewed (the mean is pulled by larger outliers, hence, a longer right tail). This matches the histogram where the graph is visually right-skewed and we also observe the larger outliers at around 150 minutes of commute time.
+
+## Part 5: The Weight of Evidence 
+
+1.  Calculate the weighted mean:
+
+```{r}
+weighted.mean(commuters$TRANTIME, commuters$PERWT)
+```
+
+2.  The weighted mean is 0.024 points below the unweighted mean.
+3.  Since the weighted mean is less than the unweighted mean, meaning that in the original dataset, the "average person" slightly over-represented people with higher commute time values. Thus, after adjusting for population representation, the weighted mean is slightly lower. In this case specifically, 0.024 is small compared to the unweighted mean value of 28.5, suggesting that the original sample is quite representative of the population.
