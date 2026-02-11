@@ -6,3 +6,6 @@
 # ignore large raw data
 gov51-ps1/data/raw/acs2024.csv
 
+nano .gitignore
+
+data/raw/acs2024.csv
