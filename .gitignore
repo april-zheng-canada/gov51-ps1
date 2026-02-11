@@ -4,7 +4,5 @@
 .Ruserdata
 
 # ignore large raw data
-data/raw/
+gov51-ps1/data/raw/acs2024.csv
 
-# ignore large raw data
-data/raw/

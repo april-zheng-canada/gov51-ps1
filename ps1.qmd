@@ -340,14 +340,15 @@ knitr::kable(stat_table, digits = 1)
 ```{r}
 library(ggplot2)
 
-plot <- ggplot(commuters, aes(x = TRANTIME)) + 
-  geom_histogram(binwidth = 7, 
+plot <- ggplot(data_stats_commuters, aes(x = TRANTIME)) + 
+  geom_histogram(binwidth = 5, 
                  fill = "steelblue",
                  color = "white") + 
   geom_vline(xintercept = mean(commuters$TRANTIME), color = "orange", linetype = "solid") +
+  scale_x_continuous(breaks = seq(0, max(data_stats_commuters$TRANTIME), by = 25)) +
   labs(x = "Commute Time (mins) in a Week",
        y = "Number of Respondents",
-       title = "Distribution of Commute Times")
+       title = "Distribution of Commute Times in 2024 ACS Sample Data")
 
 plot
   
