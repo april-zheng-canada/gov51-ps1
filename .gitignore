@@ -5,3 +5,6 @@
 
 # ignore large raw data
 data/raw/
+
+# ignore large raw data
+data/raw/
