@@ -105,10 +105,11 @@ data_na_rm <- data_for_stats |>
   )
 
 stat_table <- data.frame(
-  Variable = c("Female", "Less than HS", "HS Only", "Some College", 
+  Variable = c("Age", "Female", "Less than High School", "High School Only", "Some College", 
                "College Only", "Advanced Degree", "Employed", 
                "Unemployed", "Not in Labor Force","Total Income ($)", "Commute Time (mins)"),
-  N = c(length(data_na_rm$female), 
+  N = c(length(data_na_rm$AGE), 
+        length(data_na_rm$female), 
         length(data_na_rm$less_than_hs),
         length(data_na_rm$hs_only),
         length(data_na_rm$some_college),
@@ -119,7 +120,8 @@ stat_table <- data.frame(
         length(data_na_rm$not_in_labor_force),
         length(data_na_rm$INCTOT),
         length(data_na_rm$TRANTIME)),
-  Mean = c(mean(data_na_rm$female), 
+  Mean = c(mean(data_na_rm$AGE), 
+        mean(data_na_rm$female), 
         mean(data_na_rm$less_than_hs),
         mean(data_na_rm$hs_only),
         mean(data_na_rm$some_college),
@@ -130,7 +132,8 @@ stat_table <- data.frame(
         mean(data_na_rm$not_in_labor_force),
         mean(data_na_rm$INCTOT),
         mean(data_na_rm$TRANTIME)),
-  SD = c(sd(data_na_rm$female), 
+  SD = c(sd(data_na_rm$AGE), 
+        sd(data_na_rm$female), 
         sd(data_na_rm$less_than_hs),
         sd(data_na_rm$hs_only),
         sd(data_na_rm$some_college),
@@ -141,7 +144,8 @@ stat_table <- data.frame(
         sd(data_na_rm$not_in_labor_force),
         sd(data_na_rm$INCTOT),
         sd(data_na_rm$TRANTIME)),
-  Min = c(min(data_na_rm$female), 
+  Min = c(min(data_na_rm$AGE), 
+        min(data_na_rm$female), 
         min(data_na_rm$less_than_hs),
         min(data_na_rm$hs_only),
         min(data_na_rm$some_college),
@@ -152,7 +156,8 @@ stat_table <- data.frame(
         min(data_na_rm$not_in_labor_force), 
         min(data_na_rm$INCTOT),
         min(data_na_rm$TRANTIME)),
-  Max = c(max(data_na_rm$female), 
+  Max = c(max(data_na_rm$AGE), 
+        max(data_na_rm$female), 
         max(data_na_rm$less_than_hs),
         max(data_na_rm$hs_only),
         max(data_na_rm$some_college),
@@ -165,7 +170,7 @@ stat_table <- data.frame(
         max(data_na_rm$TRANTIME))
 )
 
-knitr::kable(stat_table, digits = 2)
+knitr::kable(stat_table, digits = 1)
 ```
 
 6\) The maximum commute time reported for a week is 195 minutes, which averages to about 39 minutes per day for a 5-business day week. This seems reasonable for a daily commute.
@@ -260,10 +265,11 @@ data_stats_commuters <- commuters |>
   )
 
 stat_table <- data.frame(
-  Variable = c("Female", "Less than HS", "HS Only", "Some College", 
+  Variable = c("Age", "Female", "Less than High School", "High School Only", "Some College", 
                "College Only", "Advanced Degree", "Employed", 
                "Unemployed", "Not in Labor Force","Total Income ($)", "Commute Time (mins)"),
-  N = c(length(data_stats_commuters$female), 
+  N = c(length(data_stats_commuters$AGE),
+        length(data_stats_commuters$female), 
         length(data_stats_commuters$less_than_hs),
         length(data_stats_commuters$hs_only),
         length(data_stats_commuters$some_college),
@@ -274,7 +280,8 @@ stat_table <- data.frame(
         length(data_stats_commuters$not_in_labor_force),
         length(data_stats_commuters$INCTOT),
         length(data_stats_commuters$TRANTIME)),
-  Mean = c(mean(data_stats_commuters$female), 
+  Mean = c(mean(data_stats_commuters$AGE),
+        mean(data_stats_commuters$female), 
         mean(data_stats_commuters$less_than_hs),
         mean(data_stats_commuters$hs_only),
         mean(data_stats_commuters$some_college),
@@ -285,7 +292,8 @@ stat_table <- data.frame(
         mean(data_stats_commuters$not_in_labor_force),
         mean(data_stats_commuters$INCTOT),
         mean(data_stats_commuters$TRANTIME)),
-  SD = c(sd(data_stats_commuters$female), 
+  SD = c(sd(data_stats_commuters$AGE),
+        sd(data_stats_commuters$female), 
         sd(data_stats_commuters$less_than_hs),
         sd(data_stats_commuters$hs_only),
         sd(data_stats_commuters$some_college),
@@ -296,7 +304,8 @@ stat_table <- data.frame(
         sd(data_stats_commuters$not_in_labor_force),
         sd(data_stats_commuters$INCTOT),
         sd(data_stats_commuters$TRANTIME)),
-  Min = c(min(data_stats_commuters$female), 
+  Min = c(min(data_stats_commuters$AGE),
+        min(data_stats_commuters$female), 
         min(data_stats_commuters$less_than_hs),
         min(data_stats_commuters$hs_only),
         min(data_stats_commuters$some_college),
@@ -307,7 +316,8 @@ stat_table <- data.frame(
         min(data_stats_commuters$not_in_labor_force), 
         min(data_stats_commuters$INCTOT),
         min(data_stats_commuters$TRANTIME)),
-  Max = c(max(data_stats_commuters$female), 
+  Max = c(max(data_stats_commuters$AGE),
+        max(data_stats_commuters$female), 
         max(data_stats_commuters$less_than_hs),
         max(data_stats_commuters$hs_only),
         max(data_stats_commuters$some_college),
@@ -320,7 +330,7 @@ stat_table <- data.frame(
         max(data_stats_commuters$TRANTIME))
 )
 
-knitr::kable(stat_table, digits = 2)
+knitr::kable(stat_table, digits = 1)
 ```
 
 ## Part 4: Visualize and Interpret
@@ -330,14 +340,16 @@ knitr::kable(stat_table, digits = 2)
 ```{r}
 library(ggplot2)
 
-ggplot(commuters, aes(x = TRANTIME)) + 
-  geom_histogram(binwidth = 10, 
+plot <- ggplot(commuters, aes(x = TRANTIME)) + 
+  geom_histogram(binwidth = 7, 
                  fill = "steelblue",
                  color = "white") + 
   geom_vline(xintercept = mean(commuters$TRANTIME), color = "orange", linetype = "solid") +
   labs(x = "Commute Time (mins) in a Week",
        y = "Number of Respondents",
        title = "Distribution of Commute Times")
+
+plot
   
   mean(commuters$TRANTIME)
   sd(commuters$TRANTIME)
@@ -349,12 +361,21 @@ ggplot(commuters, aes(x = TRANTIME)) +
 
 ```{r}
 mean(commuters$TRANTIME)
+
 median(commuters$TRANTIME)
+
 ```
 
 The mean is 27.2 minutes which is greater than the median of 20 minutes, suggesting that the distribution is right-skewed (the mean is pulled by larger outliers, hence, a longer right tail). This matches the histogram where the graph is visually right-skewed and we also observe the larger outliers at around 150 minutes of commute time.
 
-## Part 5: The Weight of Evidence 
+4\) Save histogram to output/commute_histogram.png:
+
+```{r}
+ggsave("output/commute_histogram.png", plot,
+       width = 8, height = 5)
+```
+
+## Part 5: The Weight of Evidence
 
 1.  Calculate the weighted mean:
 
@@ -362,5 +383,5 @@ The mean is 27.2 minutes which is greater than the median of 20 minutes, suggest
 weighted.mean(commuters$TRANTIME, commuters$PERWT)
 ```
 
-2.  The weighted mean is 0.024 points below the unweighted mean.
-3.  Since the weighted mean is less than the unweighted mean, meaning that in the original dataset, the "average person" slightly over-represented people with higher commute time values. Thus, after adjusting for population representation, the weighted mean is slightly lower. In this case specifically, 0.024 is small compared to the unweighted mean value of 28.5, suggesting that the original sample is quite representative of the population.
+2.  The weighted mean is 0.02 points below the unweighted mean.
+3.  Since the weighted mean (27.21) is less than the unweighted mean (27.19), meaning that in the original dataset, the "average person" slightly over-represented people with higher commute time values. Thus, after adjusting for population representation, the weighted mean is slightly lower. In this case specifically, 0.02 is small compared to the unweighted mean value, suggesting that the original sample is quite representative of the population.
