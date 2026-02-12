@@ -1,18 +1,23 @@
 ---
-title: "PS1"
+title: "Gov 51: Problem Set 1"
 author: "April Zheng" 
-https://github.com/april-zheng-canada/gov51-ps1
-format: html
+date: "February 11, 2026"
+format: pdf
 editor: visual
 ---
 
-## Part 2: Get to know your data
+## Part 1:
+
+Github link: <https://github.com/april-zheng-canada/gov51-ps1>
+
+## Part 2:
 
 1\) Below, I loaded in the data file collected from the IPUMS database and all relevant libraries.
 
 ```{r}
 data <- read.csv("data/raw/acs2024.csv")
 
+library(tidyverse)
 library(dplyr)
 library(readr)
 library(ggplot2)
@@ -20,6 +25,7 @@ library(scales)
 library(estimatr)
 library(stargazer)
 library(knitr)
+
 
 ```
 
@@ -32,16 +38,27 @@ dim(data)
 
 2\) Below is a summary of the variables along with how it is coded by IPUMS:
 
-| Variable Name | Variable Description |
-|------------------------------------|------------------------------------|
-| STATEFIP | State FIPS code from 01 to 56 |
-| AGE | Age |
-| SEX | 1 = Male, 2 = Female |
-| EDUC | Highest Education attainment (0 to 11) |
-| PERWT | The number of people a given person in the IPUMS sample represents, reported with two implied decimals |
-| EMPSTAT | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force) |
-| TRANTIME | Total travel time from home to work in minutes (000 = N/A) for the last week. |
-| INCTOT | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) from all sources for the previous year, not adjusted for inflation. |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Variable Name | Variable Description                                                                                                                                                                                        |
++===============+=============================================================================================================================================================================================================+
+| STATEFIP      | State FIPS code from 01 to 56                                                                                                                                                                               |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| AGE           | Age                                                                                                                                                                                                         |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| SEX           | 1 = Male, 2 = Female                                                                                                                                                                                        |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| EDUC          | Highest Education attainment (0 to 11)                                                                                                                                                                      |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| PERWT         | 6-digit numeric variable representing how many                                                                                                                                                              |
+|               |                                                                                                                                                                                                             |
+|               | The number of people a given person in the IPUMS sample represents, reported with two implied decimals                                                                                                      |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| EMPSTAT       | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force)                                                                                                                           |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| TRANTIME      | 3-digit numeric variable representing total travel time from home to work in minutes for the last week. TRANTIME = 0 represents zero minutes of commute time, which means the respondent is not a commuter. |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| INCTOT        | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) from all sources for the previous year, not adjusted for inflation.                                                                        |
++---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 3\) Creating new variables:
 
@@ -170,7 +187,7 @@ stat_table <- data.frame(
         max(data_na_rm$TRANTIME))
 )
 
-knitr::kable(stat_table, digits = 1)
+knitr::kable(stat_table, digits = 1, caption = "Summary Statistics for 2024 ACS Sample")
 ```
 
 6\) The maximum commute time reported for a week is 195 minutes, which averages to about 39 minutes per day for a 5-business day week. This seems reasonable for a daily commute.
@@ -347,7 +364,7 @@ plot <- ggplot(data_stats_commuters, aes(x = TRANTIME)) +
   geom_vline(xintercept = mean(commuters$TRANTIME), color = "orange", linetype = "solid") +
   scale_x_continuous(breaks = seq(0, max(data_stats_commuters$TRANTIME), by = 25)) +
   labs(x = "Commute Time (mins) in a Week",
-       y = "Number of Respondents",
+       y = "Number of Commuters",
        title = "Distribution of Commute Times in 2024 ACS Sample Data")
 
 plot
