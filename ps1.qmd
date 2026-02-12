@@ -12,18 +12,14 @@ Github link: <https://github.com/april-zheng-canada/gov51-ps1>
 
 ## Part 2:
 
-1\) Below, I loaded in the data file collected from the IPUMS database and all relevant libraries.
+2.1) Below, I loaded in the data file collected from the IPUMS database and all relevant libraries.
 
 ```{r}
 data <- read.csv("data/raw/acs2024.csv")
 
 library(tidyverse)
 library(dplyr)
-library(readr)
 library(ggplot2)
-library(scales)
-library(estimatr)
-library(stargazer)
 library(knitr)
 
 
@@ -36,31 +32,20 @@ dim(data)
 
 ```
 
-2\) Below is a summary of the variables along with how it is coded by IPUMS:
+2.2) Below is a summary of the variables along with how it is coded by IPUMS:
 
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Variable Name | Variable Description                                                                                                                                                                                        |
-+===============+=============================================================================================================================================================================================================+
-| STATEFIP      | State FIPS code from 01 to 56                                                                                                                                                                               |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| AGE           | Age                                                                                                                                                                                                         |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| SEX           | 1 = Male, 2 = Female                                                                                                                                                                                        |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| EDUC          | Highest Education attainment (0 to 11)                                                                                                                                                                      |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| PERWT         | 6-digit numeric variable representing how many                                                                                                                                                              |
-|               |                                                                                                                                                                                                             |
-|               | The number of people a given person in the IPUMS sample represents, reported with two implied decimals                                                                                                      |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| EMPSTAT       | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force)                                                                                                                           |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| TRANTIME      | 3-digit numeric variable representing total travel time from home to work in minutes for the last week. TRANTIME = 0 represents zero minutes of commute time, which means the respondent is not a commuter. |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| INCTOT        | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) from all sources for the previous year, not adjusted for inflation.                                                                        |
-+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Variable Name | Variable Description |
+|-------------|-----------------------------------------------------------|
+| STATEFIP | State FIPS code from 01 to 56 |
+| AGE | Age |
+| SEX | 1 = Male, 2 = Female |
+| EDUC | Highest Education attainment (0 to 11) |
+| PERWT | 6-digit numeric variable representing the number of people a given person in the IPUMS sample represents, reported with two implied decimals. This allows us to weight the sample to be nationally representative. |
+| EMPSTAT | Employment Status (0 = N/A, 1 = Employed, 2 = Unemployed, 3 = Not in labor force) |
+| TRANTIME | 3-digit numeric variable representing total travel time from home to work in minutes for the last week. TRANTIME = 0 represents zero minutes of commute time, which means the respondent is not a commuter. |
+| INCTOT | Total pre-tax personal income (9999999 = N/A, 9999998 = Unknown) from all sources for the previous year, not adjusted for inflation. |
 
-3\) Creating new variables:
+2.3) Creating new variables:
 
 ```{r}
 
@@ -91,16 +76,26 @@ data_new_var <- data |>
 
 ```
 
-4\) For certain variables, "N/A" is coded as "0"; this is the case for variable EMPSTAT. While real zeroes refer to actual zero values in the data set which are meaningful measurements, zeroes that actually are coded for N/A are not meaningful to include and would distort statistical calculations. For instance, if N/A is coded as 0 for EMPSTAT and treated as no employment, including them would lead to us to conclude that more people are unemployed than actual, and bring the mean employment level downwards.
+2.4)
 
-5\) Below is a summary statistics table:
+```{r}
+data_filtered <- data_new_var |>
+  mutate(INCTOT = na_if(INCTOT,9999999),
+         INCTOT = na_if(INCTOT,9999998))
+```
+
+For certain variables like EMPSTAT, "N/A" is coded as "0"; for other variables like INCTOT, "N/A" is coded as 9999999 and "unknown" is coded as "9999998".
+
+While real zeroes refer to actual zero values in the data set which are meaningful measurements, zeroes that actually are coded for N/A are not meaningful to include and would distort statistical calculations. If N/A is coded as 0 for EMPSTAT and treated as no employment, including these values would lead to us to conclude that more people are unemployed than actual, and artificially bring the mean employment level downwards. On the other hand, if we were to include INCTOT = 9999999 when it is coded for N/A, then it would artificially bring the income total mean up. Thus to ensure these values coded for N/A do not affect the mean, we need to filter these values out.
+
+2.5) Below is a summary statistics table after appropriately treating and excluding N/A values. As stated in 2.4, INCTOT is coded as 9999999 for N/A and 9999998 for unknown; including these values as true measured total income values would artificially inflate the mean income total. The table below properly treats these values as N/A values.
 
 ```{r}
 
 library(tidyverse)
 library(knitr)
 
-data_for_stats <- data_new_var |>
+data_filtered <- data_filtered |>
   mutate(
     female = if_else(SEX == 2,1,0), 
     less_than_hs = if_else(EDUC %in% c(0,1,2,3,4,5),1,0),
@@ -114,103 +109,104 @@ data_for_stats <- data_new_var |>
     not_in_labor_force = if_else(EMPSTAT == 3, 1, 0)
   )
 
-# Calculate all statistics
-data_na_rm <- data_for_stats |>
-  filter(
-    INCTOT != 9999999, 
-    INCTOT != 9999998
-  )
-
 stat_table <- data.frame(
   Variable = c("Age", "Female", "Less than High School", "High School Only", "Some College", 
                "College Only", "Advanced Degree", "Employed", 
                "Unemployed", "Not in Labor Force","Total Income ($)", "Commute Time (mins)"),
-  N = c(length(data_na_rm$AGE), 
-        length(data_na_rm$female), 
-        length(data_na_rm$less_than_hs),
-        length(data_na_rm$hs_only),
-        length(data_na_rm$some_college),
-        length(data_na_rm$college_only),
-        length(data_na_rm$advanced_degree),
-        length(data_na_rm$employed), 
-        length(data_na_rm$unemployed),
-        length(data_na_rm$not_in_labor_force),
-        length(data_na_rm$INCTOT),
-        length(data_na_rm$TRANTIME)),
-  Mean = c(mean(data_na_rm$AGE), 
-        mean(data_na_rm$female), 
-        mean(data_na_rm$less_than_hs),
-        mean(data_na_rm$hs_only),
-        mean(data_na_rm$some_college),
-        mean(data_na_rm$college_only),
-        mean(data_na_rm$advanced_degree),
-        mean(data_na_rm$employed), 
-        mean(data_na_rm$unemployed),
-        mean(data_na_rm$not_in_labor_force),
-        mean(data_na_rm$INCTOT),
-        mean(data_na_rm$TRANTIME)),
-  SD = c(sd(data_na_rm$AGE), 
-        sd(data_na_rm$female), 
-        sd(data_na_rm$less_than_hs),
-        sd(data_na_rm$hs_only),
-        sd(data_na_rm$some_college),
-        sd(data_na_rm$college_only),
-        sd(data_na_rm$advanced_degree),
-        sd(data_na_rm$employed), 
-        sd(data_na_rm$unemployed),
-        sd(data_na_rm$not_in_labor_force),
-        sd(data_na_rm$INCTOT),
-        sd(data_na_rm$TRANTIME)),
-  Min = c(min(data_na_rm$AGE), 
-        min(data_na_rm$female), 
-        min(data_na_rm$less_than_hs),
-        min(data_na_rm$hs_only),
-        min(data_na_rm$some_college),
-        min(data_na_rm$college_only),
-        min(data_na_rm$advanced_degree),
-        min(data_na_rm$employed), 
-        min(data_na_rm$unemployed),
-        min(data_na_rm$not_in_labor_force), 
-        min(data_na_rm$INCTOT),
-        min(data_na_rm$TRANTIME)),
-  Max = c(max(data_na_rm$AGE), 
-        max(data_na_rm$female), 
-        max(data_na_rm$less_than_hs),
-        max(data_na_rm$hs_only),
-        max(data_na_rm$some_college),
-        max(data_na_rm$college_only),
-        max(data_na_rm$advanced_degree),
-        max(data_na_rm$employed), 
-        max(data_na_rm$unemployed),
-        max(data_na_rm$not_in_labor_force),
-        max(data_na_rm$INCTOT),
-        max(data_na_rm$TRANTIME))
+  N = c(length(data_filtered$AGE), 
+        length(data_filtered$female), 
+        length(data_filtered$less_than_hs),
+        length(data_filtered$hs_only),
+        length(data_filtered$some_college),
+        length(data_filtered$college_only),
+        length(data_filtered$advanced_degree),
+        length(data_filtered$employed), 
+        length(data_filtered$unemployed),
+        length(data_filtered$not_in_labor_force),
+        sum(!is.na(data_filtered$INCTOT)),
+        length(data_filtered$TRANTIME)),
+  Mean = c(mean(data_filtered$AGE), 
+        mean(data_filtered$female), 
+        mean(data_filtered$less_than_hs),
+        mean(data_filtered$hs_only),
+        mean(data_filtered$some_college),
+        mean(data_filtered$college_only),
+        mean(data_filtered$advanced_degree),
+        mean(data_filtered$employed), 
+        mean(data_filtered$unemployed),
+        mean(data_filtered$not_in_labor_force),
+        mean(data_filtered$INCTOT, na.rm = TRUE),
+        mean(data_filtered$TRANTIME)),
+  SD = c(sd(data_filtered$AGE), 
+        sd(data_filtered$female), 
+        sd(data_filtered$less_than_hs),
+        sd(data_filtered$hs_only),
+        sd(data_filtered$some_college),
+        sd(data_filtered$college_only),
+        sd(data_filtered$advanced_degree),
+        sd(data_filtered$employed), 
+        sd(data_filtered$unemployed),
+        sd(data_filtered$not_in_labor_force),
+        sd(data_filtered$INCTOT, na.rm = TRUE), 
+        sd(data_filtered$TRANTIME)),
+  Min = c(min(data_filtered$AGE), 
+        min(data_filtered$female), 
+        min(data_filtered$less_than_hs),
+        min(data_filtered$hs_only),
+        min(data_filtered$some_college),
+        min(data_filtered$college_only),
+        min(data_filtered$advanced_degree),
+        min(data_filtered$employed), 
+        min(data_filtered$unemployed),
+        min(data_filtered$not_in_labor_force), 
+        min(data_filtered$INCTOT, na.rm = TRUE),
+        min(data_filtered$TRANTIME)),
+  Max = c(max(data_filtered$AGE), 
+        max(data_filtered$female), 
+        max(data_filtered$less_than_hs),
+        max(data_filtered$hs_only),
+        max(data_filtered$some_college),
+        max(data_filtered$college_only),
+        max(data_filtered$advanced_degree),
+        max(data_filtered$employed), 
+        max(data_filtered$unemployed),
+        max(data_filtered$not_in_labor_force),
+        max(data_filtered$INCTOT, na.rm = TRUE),
+        max(data_filtered$TRANTIME))
 )
 
-knitr::kable(stat_table, digits = 1, caption = "Summary Statistics for 2024 ACS Sample")
+knitr::kable(stat_table, digits = 2, caption = "Summary Statistics for 2024 ACS Sample")
 ```
 
-6\) The maximum commute time reported for a week is 195 minutes, which averages to about 39 minutes per day for a 5-business day week. This seems reasonable for a daily commute.
+As seen above, the count for responses for Total Income (\$) is lower than the count for the other variables because we have appropriately treated the N/A values under Total Income as N/A values.
+
+2.6) The maximum commute time reported is 195 minutes, which 3 hours and 15 minutes for a round-trip to and from work. This seems reasonable for a daily commutes in America especially for those living in suburban neighborhoods who need to commute to downtown areas for work during peak hour.
 
 ## Part 3: Who should be in your analysis?
 
-1\) We can calculate how many and what percentage of people have TRANTIME = 0, and who these people are.
+3.1) We can calculate how many and what percentage of people have TRANTIME = 0, and who these people are.
 
 ```{r}
 #Calculate the count and percentage of people with TRANTIME = 0: 
-zero_commute_count <- data_na_rm |>
+zero_commute_count <- data_filtered |>
   filter(TRANTIME == 0) |>
   nrow()
 
-total_count <- nrow(data_na_rm)
+total_count <- nrow(data_filtered)
 
 zero_commute_percentage <- (zero_commute_count / total_count) * 100 
 
+#percentage of people with zero commute times 
 zero_commute_percentage 
+
+#count of people with zero commute times 
 zero_commute_count
 
+#total number of respondents
+total_count
+
 #Disaggregate the statistic to determine which groups have TRANTIME = 0: 
-zero_commute_people <- data_na_rm |>
+zero_commute_people <- data_filtered |>
   filter(TRANTIME == 0)
 
 zero_commute_summary <- zero_commute_people |>
@@ -231,24 +227,25 @@ zero_commute_summary
 
 ```
 
-From above, 1552847 respondents, or 53.3% of total respondents have reported a commute time to work of 0 minutes. We can investigate further whether what percentage of each subgroup (ie. employed, unemployed, etc.) have a zero commute time. From the table above, the more significant findings include 76.8% of those not in the labor force reporting zero commute time, followed by those with only a high school education (36.4%), those with some college education (19.2%), those with college education only (17.6%), and those who are employed (16.0%).
+From above, 2,062,945 people, or 60.27% of total respondents have reported a commute time to work of 0 minutes. We can investigate further whether what percentage of each subgroup (ie. employed, unemployed, etc.) have a zero commute time. From the table above, the more significant findings include 57.8% of those not in the labor force reporting zero commute time, followed by those with only a high school education (27.4%), those with some college education (14.5%), those with college education only (13.3%), and those who are employed (12.0%).
 
-2\) Next, I'll create a subset called commuters of respondents who actually commute to work. This subset will exclude unemployed people and people not in labor force because these groups do not have a job to commute to. This subset will, however, include all employed people regardless of their education because these respondents will need to commute to work regularly in the week.
+Some possible explanations include workers who work remotely and thus don't need to commute, unemployed people who don't have a workplace to commute to, children and retirees, etc.
+
+3.2) Next, I'll create a subset called commuters of respondents who actually commute to work. This subset will exclude unemployed people and people not in labor force because these groups do not have a job to commute to. This subset will, however, include all employed people regardless of their education because these respondents will need to commute to work regularly in the week.
 
 ```{r}
-commuters <- data_na_rm |>
+commuters <- data_filtered |>
   filter(
-    employed == 1, 
-    TRANTIME != 0 
+    TRANTIME > 0 
   )
 ```
 
-It's important to note, however, that this inclusion and exclusion of certain groups assumes homogeneity among working conditions. For instance, some of the respondents who are employed may still report zero commute time because they are working from home throughout the week. So, this subset will not be a perfect representation of all respondents who actually commute to work.
+We filter the sample to focus on a subset of people with a reported commute time that is greater than zero because the next analysis will focus specifically on people who commute to work. Because the TRANTIME variable is defined as the total time in minutes spent travelling to work, limiting this sample based on this variable will exclude people who do not commute (ie. those with TRANTIME = 0). It's also then unnecessary to apply any other filters besides TRANTIME on based on, for instance, employment status.
 
-3\) Counting the remaining observations:
+3.3) Counting the remaining observations:
 
 ```{r}
-original_count <- nrow(data_na_rm)
+original_count <- nrow(data_filtered)
 commuters_count <- nrow(commuters)
 min_commuters_TRANTIME <- min(commuters$TRANTIME)
 
@@ -259,9 +256,9 @@ min_commuters_TRANTIME
 
 ```
 
-There are 1359943 observations that remain compared to the original 2912790. The new minimum commute time is 1 minute which makes sense in situations where the workplace is extremely close to peoples' homes - for instance, across the street, or a short walk away.
+There are 1359943 observations that remain compared to the original 3422888. The new minimum commute time is 1 minute which makes sense in situations where the workplace is extremely close to peoples' homes - for instance, across the street, or a short walk away.
 
-4\) Creating a new summary statistics table:
+3.4) Creating a new summary statistics table:
 
 ```{r}
 library(tidyverse)
@@ -347,12 +344,12 @@ stat_table <- data.frame(
         max(data_stats_commuters$TRANTIME))
 )
 
-knitr::kable(stat_table, digits = 1)
+knitr::kable(stat_table, digits = 2, caption = "Summary Statistics for Commuters in ACS2024 Dataset")
 ```
 
 ## Part 4: Visualize and Interpret
 
-1.  Creating a histogram of commute times:
+4.1) Creating a histogram of commute times:
 
 ```{r}
 library(ggplot2)
@@ -373,7 +370,7 @@ plot
   sd(commuters$TRANTIME)
 ```
 
-2\) The distribution of commute times (mins) in a week is skewed right, centered around 27.2 minutes (indicated by the orange vertical line at the mean). Most respondents' commute times fall between 3.9 minutes and 50.5 minutes. There is an obvious outliers with a respondent reporting commute times of around 150 minutes.
+4.2) The distribution of commute times (mins) in a week is significantly skewed right, centered around 27.2 minutes (indicated by the orange vertical line at the mean). Most respondents' commute times fall between 0-50 minutes. There is an obvious outliers with a respondent reporting commute times of around 140-150 minutes.
 
 3\)
 
@@ -395,11 +392,11 @@ ggsave("output/commute_histogram.png", plot,
 
 ## Part 5: The Weight of Evidence
 
-1.  Calculate the weighted mean:
+1.  The weighted mean is 27.19 minutes.
 
 ```{r}
 weighted.mean(commuters$TRANTIME, commuters$PERWT)
 ```
 
-2.  The weighted mean is 0.02 points below the unweighted mean.
-3.  Since the weighted mean (27.21) is less than the unweighted mean (27.19), meaning that in the original dataset, the "average person" slightly over-represented people with higher commute time values. Thus, after adjusting for population representation, the weighted mean is slightly lower. In this case specifically, 0.02 is small compared to the unweighted mean value, suggesting that the original sample is quite representative of the population.
+2.  The weighted mean is 0.024 points below the unweighted mean which is 27.22 minutes.
+3.  Since the weighted mean (27.19) is less than the unweighted mean (27.22), meaning that in the original dataset, the "average person" slightly over-represented people with higher commute time values. Thus, after adjusting for population representation, the weighted mean is slightly lower. In this case specifically, 0.02 is small compared to the unweighted mean value, suggesting that the original sample is quite representative of the population.
